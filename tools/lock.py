@@ -24,20 +24,21 @@ html.thm-light{--bg:#f6f5f1;--card:#fff;--ink:#1d1d1b;--muted:#6b6a65;--line:#d9
 *{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;padding:20px}
 form{width:100%;max-width:340px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px;display:flex;flex-direction:column;gap:12px}
 h1{font-size:1.15rem;margin:0}p{margin:0;color:var(--muted);font-size:.92rem}
-input[type=password]{font:inherit;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:transparent;color:var(--ink);width:100%}
+#pw{flex:1;min-width:0;font:inherit;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:transparent;color:var(--ink);width:100%}
 input:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 label.r{display:flex;gap:8px;align-items:center;font-size:.92rem;color:var(--muted)}label.r input{width:18px;height:18px;accent-color:var(--accent)}
 button{font:inherit;font-weight:600;padding:11px;border:0;border-radius:10px;background:var(--accent);color:var(--bg);cursor:pointer}button:disabled{opacity:.6}
+.pwf{position:relative;display:flex}.pwf input{padding-right:46px!important}.eye{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:38px;height:38px;display:grid;place-items:center;border:0;border-radius:8px;background:transparent;color:var(--muted);cursor:pointer;padding:0}.eye:hover{color:var(--ink)}.eye:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 .err{color:var(--bad);font-size:.9rem;min-height:1.2em}
 </style><script>try{var t=localStorage.getItem('sim_theme');if(t==='dark'||t==='light')document.documentElement.className='thm-'+t}catch(e){}</script></head>
 <body><form id="f" autocomplete="on" hidden>
 <h1>Simulador de certificaciones</h1><p>Esta página está protegida. Ingresa la clave para continuar.</p>
 <input type="text" name="username" value="simulador" autocomplete="username" hidden>
-<input id="pw" type="password" autocomplete="current-password" aria-label="Clave" placeholder="Clave" required>
+<div class="pwf"><input id="pw" type="password" autocomplete="current-password" aria-label="Clave" placeholder="Clave" required><button type="button" class="eye" id="eye" aria-controls="pw"></button></div>
 <label class="r"><input id="rem" type="checkbox" checked> Recordar en este dispositivo</label>
 <button id="go">Entrar</button><div class="err" id="err" role="alert"></div></form>
 <script>
-const P=__PAYLOAD__,K='sim_lock_key';
+const P=__PAYLOAD__,K='sim_lock_key';const EYEI='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',OFFI='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.1A10.6 10.6 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4.2M6.6 6.6C3.9 8.3 2 12 2 12s3.5 7 10 7a10 10 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>';function eyeBind(b,i){const set=v=>{i.type=v?'text':'password';b.innerHTML=v?OFFI:EYEI;b.setAttribute('aria-pressed',v);b.setAttribute('aria-label',v?'Ocultar':'Mostrar');b.title=v?'Ocultar':'Mostrar'};set(false);b.onclick=()=>{set(i.type==='password');i.focus()}};
 const u8=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),b64=b=>btoa(String.fromCharCode(...new Uint8Array(b)));
 async function open(raw){if(document.readyState==='loading')await new Promise(r=>addEventListener('DOMContentLoaded',r,{once:true}));const k=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']);
   const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:u8(P.iv)},k,u8(P.ct));const html=new TextDecoder().decode(pt);
@@ -45,11 +46,11 @@ async function open(raw){if(document.readyState==='loading')await new Promise(r=
 function saved(){try{return localStorage.getItem(K)||sessionStorage.getItem(K)}catch(e){return null}}
 (async()=>{const s=saved();if(s){try{const v=JSON.parse(s);if(v.salt===P.salt){await open(u8(v.k));return}}catch(e){}
   try{localStorage.removeItem(K);sessionStorage.removeItem(K)}catch(e){}}
-  const f=document.getElementById('f');f.hidden=false;document.getElementById('pw').focus();
+  const f=document.getElementById('f');f.hidden=false;eyeBind(document.getElementById('eye'),document.getElementById('pw'));document.getElementById('pw').focus();
   f.onsubmit=async e=>{e.preventDefault();const btn=document.getElementById('go'),err=document.getElementById('err');btn.disabled=true;btn.textContent='Verificando…';err.textContent='';
     try{const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(document.getElementById('pw').value),'PBKDF2',false,['deriveBits']);
       const raw=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:u8(P.salt),iterations:P.it},base,256);
-      const val=JSON.stringify({salt:P.salt,k:b64(raw)}),rem=document.getElementById('rem').checked;
+      const val=JSON.stringify({salt:P.salt,k:b64(raw)}),rem=document.getElementById('rem').checked;document.getElementById('pw').type='password';
       await open(raw);try{(rem?localStorage:sessionStorage).setItem(K,val)}catch(e){}
     }catch(x){btn.disabled=false;btn.textContent='Entrar';err.textContent='Clave incorrecta.';document.getElementById('pw').select()}}})();
 </script></body></html>"""
